@@ -1,18 +1,23 @@
 # MROW RTS
 
-A prototype of a hero-shooter team fight played as an esports captain. One captain versus one captain, solo against a bot first. The current build is a 3v3 test arena, not the final 6v6 format.
+A real-time strategy game about calling the shots in a hero-shooter team fight. You play as the esports captain: position your heroes, call focus targets, and decide when to push or retreat. Your team handles the aiming and shooting.
 
-- Open the [Game Bible](GAMEBIBLE.md) for the current design and what remains open.
-- Start locally with Node 24, `npm ci`, and `npm run dev`.
-- Check a change with `npm test` and `npm run build`.
-- No accounts, networking, data collection, or third-party game assets.
+**[Play Captain’s Scrim in your browser](https://w0uff.github.io/MROW-RTS/)**
 
-## Browser playtest on GitHub Pages
+## Playtest 01: Captain’s Scrim
 
-In the repo's **Settings → Pages**, choose **GitHub Actions** as the source. Push this project to `main` or run **Test and deploy playtest** manually. Pull requests run the tests and build, but do not deploy. The live URL appears on the workflow's deploy job.
+Command three heroes against a bot in a short arena match. Try **Hold the line** or **Flank pressure**, then rematch to see how a different call changes the fight. Win by holding the objective for 18 seconds or knocking out the opposing team.
 
-## What to try
+- **1–3:** Select a hero.
+- **Right-click:** Reposition or call focus on an enemy.
+- **Q:** Call the selected hero’s ability.
+- **Z / X / C / V:** Push, Hold, Dive, or Retreat.
+- **Esc:** Pause.
 
-Play **Hold the line**, then rematch with the same opening. Use **Push** to contest, right-click open ground to reposition a selected hero, click an enemy to focus them, and call the selected hero's ability with **Q**. In the **Flank pressure** opening, check whether you can read and answer the bot's side route without rushing your inputs.
+The current playtest is solo against a bot, with no account required. The long-term target is two captains commanding 6v6 teams, with picks, bans, and mid-match hero swaps. Those features and online PvP aren’t in this build.
 
-The prototype uses knockout and an objective clock. It doesn't yet implement respawns, a full convoy match, selection and bans, hero swapping, ultimate charge, or PvP. All tuning values are provisional.
+## Project
+
+- [Game Bible](GAMEBIBLE.md): design goals, rules, and open questions.
+- Run locally with Node.js 24: `npm ci`, then `npm run dev`.
+- Run checks with `npm test` and `npm run build`.
