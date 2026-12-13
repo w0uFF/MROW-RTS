@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {CENTER,GOAL,H,KITS,W,WALLS,type Point} from './data';
 import {type Event,type Hero,type State} from './sim';
+import {routeOverlay,selectedMoveRoute} from './route-overlay';
 type Visual={group:T.Group; ring:T.Mesh<T.RingGeometry,T.MeshBasicMaterial>; hp:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>;p:Point};
 export function arena(canvas:HTMLCanvasElement) {
  const renderer=new T.WebGLRenderer({canvas,antialias:true});
@@ -25,6 +26,12 @@ export function arena(canvas:HTMLCanvasElement) {
  plate.rotation.x=-Math.PI/2;plate.position.set(CENTER.x,.025,CENTER.y);scene.add(plate);
  const visuals=new Map<string,Visual>(),clock=()=>performance.now();
  const traces:{line:T.Line;time:number}[]=[];
+ const orders=routeOverlay(canvas);
+ const projected=new T.Vector3();
+ function project(point:Point):Point{
+  projected.set(point.x,0,point.y).project(camera);
+  return {x:(projected.x+1)*sizeX/2,y:(1-projected.y)*sizeY/2};
+ }
  const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0),pick=new T.Vector3();
  let sizeX=0,sizeY=0,pixelRatio=0,lastPaint=clock();
  function resize(){
@@ -78,6 +85,8 @@ export function arena(canvas:HTMLCanvasElement) {
    if(ratio>=1){scene.remove(tr.line);tr.line.geometry.dispose();(tr.line.material as T.Material).dispose();traces.splice(i,1);}
    else (tr.line.material as T.LineBasicMaterial).opacity=.78*(1-ratio);
   }
+  const ordered=selectedMoveRoute(state,selection);
+  orders.paint(ordered?.p??null,ordered?.path??[],sizeX,sizeY,project);
   renderer.render(scene,camera);
  }
  return {paint,events,at(clientX:number,clientY:number):Point|null{

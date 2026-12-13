@@ -3,3 +3,8 @@
 .order-marker{position:absolute;width:24px;height:24px;transform:translate(-50%,-50%);border:2px solid var(--blue);border-radius:50%;box-shadow:0 0 0 2px #121c25;pointer-events:none}
 .order-marker[data-kind=focus]{border-color:var(--gold)}
 .order-marker[data-kind=blocked]{border-color:var(--red);border-style:dashed}
+
+.move-route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.move-route.visible{visibility:visible}
+.move-route polyline{stroke-dasharray:6 6}
+.move-route .move-route-shadow{stroke:#121c25;stroke-width:4}

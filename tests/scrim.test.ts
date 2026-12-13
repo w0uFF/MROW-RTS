@@ -3,6 +3,7 @@ import {bot} from '../src/bot';
 import {CENTER,GOAL,KITS} from '../src/data';
 import {route,sight,distance} from '../src/path';
 import {fresh,step,type Command,type Scenario} from '../src/sim';
+import {selectedMoveRoute} from '../src/route-overlay';
 
 describe('captain simulation',()=>{
  it('starts identical rematches with mirrored three-role teams',()=>{
@@ -85,5 +86,20 @@ describe('captain simulation',()=>{
   }
   expect(run('flank')).toEqual(run('flank'));
   expect(run('hold').commands).not.toEqual(run('flank').commands);
+ });
+});
+
+describe('move route feedback',()=>{
+ it('exposes the actual remaining detour only for a living selected ally with a manual order',()=>{
+  const initial=fresh('hold');
+  const start={x:11.5,y:5.5},goal={x:21.5,y:5.5};
+  initial.heroes[0].p=initial.heroes[0].anchor=start;
+  const moving=step(initial,[{team:'blue',kind:'move',id:'blue0',point:goal}]).state;
+  expect(selectedMoveRoute(moving,'blue0')?.path).toEqual(route(start,goal));
+  expect(selectedMoveRoute(moving,'blue0')?.path.length).toBeGreaterThan(1);
+  expect(selectedMoveRoute(moving,'blue1')).toBeNull();
+  expect(selectedMoveRoute({...moving,winner:'red'},'blue0')).toBeNull();
+  moving.heroes[0].hp=0;
+  expect(selectedMoveRoute(moving,'blue0')).toBeNull();
  });
 });
