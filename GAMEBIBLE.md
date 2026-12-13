@@ -1,0 +1,52 @@
+# MROW RTS — Game Bible
+
+Status: living design. The decisions below describe the game we want to make. Prototype settings are tests, not promises.
+
+## The pitch
+
+Two captains, two teams. Play a hero-shooter team fight as the esports captain rather than as one of its heroes. You draft, ban, swap, and call the plays. Your team handles aiming, firing, basic healing, and moving to the position you called. The match is one captain versus one captain, with a target of six original heroes per side. If there's one human player, the other captain is a bot.
+
+## What winning should feel like
+
+- You spotted a weak sightline, called for a peel, or punished a cooldown. You didn't win by issuing the same orders faster.
+- Your tank draws attention, your support keeps the push alive, and your flanker arrives when the opposition is vulnerable. You can make that combination happen through coordination, not twitch inputs.
+- A player can say why a fight was won or lost: who was isolated, what the enemy committed, and what the team could have done instead.
+- Heroes carry out clear orders consistently. A bad call should matter; a good call shouldn't require fighting the controls.
+
+## Before the fight
+
+The captain drafts a team from an original roster with recognizable roles and distinct strengths. Picks and bans should change the opposing options, not produce a single solved draft. A first balance target is that several coherent compositions can win the same objective in different ways. Recognize why the opposing team picked a hero and decide how to answer, not just who ranks highest.
+
+## During the match
+
+**Team calls first.** Common orders cover advancing, holding, focusing a target, diving and disengaging. An individual order can reposition a hero, peel for a teammate or line up a combo without cancelling everyone else's work. Routine movement and regrouping should not have a resource cost or a speed test.
+
+**The tactical game stays intact.** Control space, exploit cover and sightlines, read an opponent's composition, count cooldowns, protect vulnerable teammates, line up abilities, and choose whether a fight is worth taking. Timing is still a skill: the aim is decisive timing windows and clear commitments, not rapidly clicking six portraits.
+
+**Swap heroes during a match.** Swapping is a captain's way to answer a composition or match situation. The working proposal is to allow a swap while out of the fight at spawn, not as an instant escape mid-fight. Exact eligibility, how charge carries over, and whether a ban stays in force after the draft are open. Make those effects clear before a player commits.
+
+**Objectives give fights a purpose.** A convoy with attack/defend side swaps is the first full-mode candidate, not a prerequisite for testing combat. Control space may also be useful as an early test mode. Use recognizable hero-shooter match structures where they make sense; when reference games differ, pick one rule and explain why it works for captain-versus-captain. Do not copy their characters, abilities verbatim, maps, assets, branding, or UI.
+
+## Opponents and fairness
+
+Every playable milestone works solo versus a bot, with instant rematches. The bot uses the same command interface, cooldowns and information as a human captain. An opening may be scripted for a repeatable exercise; after it, the opponent still responds to the match. Add human PvP only after repeated solo playtests show that the fights and orders are fun and readable.
+
+## First playable slice
+
+- One arena, one contested objective, two repeatable bot openings.
+- Three heroes per side solely to test readability: tank, damage and support. This is not a reduction of the 6v6 design target.
+- Automatic attacks and healing, free stance calls, focus and free single-hero repositioning. One manually called ability per hero to expose timing and cooldown decisions.
+- No draft, bans, player-authored roster, swaps, ultimates, fog of war, full convoy round or networking in this first playtest.
+- Test question: can you beat the same opening with a better plan, and can you tell what caused the difference?
+
+## Open questions for the playtests
+
+1. How much automatic repositioning is helpful before the heroes stop obeying calls intuitively?
+2. Which information lets a captain read six heroes without needing six simultaneous mouse targets?
+3. Which swap and ultimate-charge rules reward adaptation without turning every lost fight into a mandatory swap?
+4. Which draft restrictions preserve counterplay without forcing composition mirrors?
+5. Does live tempo need a short command queue or a separate practice-speed option?
+
+## How to maintain this file
+
+Update this file with agreed product decisions and agreed changes after playtests; keep experiments labelled as such. Exact values and test expectations belong with the prototype data and tests. Do not treat an untested starting value in the old starter pack as a settled balance decision.
