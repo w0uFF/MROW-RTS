@@ -1,11 +1,12 @@
 import {CENTER,KITS,type Point} from './data';
 import {distance,sight} from './path';
+import {cartPoint} from './convoy';
 import {type Command,type State} from './sim';
 export function bot(state:State):Command[]{
   if(state.tick%10!==0||state.winner)return [];
   const own=state.heroes.filter(h=>h.team==='red'&&h.hp>0),enemies=state.heroes.filter(h=>h.team==='blue'&&h.hp>0);
   const cmds:Command[]=[];
-  const stance=own.length===1?'Retreat':state.scenario==='hold'&&state.tick<45?'Hold':'Push';
+  const stance=state.convoy?'Push':own.length===1?'Retreat':state.scenario==='hold'&&state.tick<45?'Hold':'Push';
   if(state.squads.red.stance!==stance)cmds.push({team:'red',kind:'stance',value:stance});
   const focus=enemies.filter(e=>own.some(h=>distance(h.p,e.p)<9&&sight(h.p,e.p))).sort((a,b)=>a.hp/KITS[a.kit].hp-b.hp/KITS[b.kit].hp)[0];
   if(focus&&focus.id!==state.squads.red.focus)cmds.push({team:'red',kind:'focus',id:focus.id});
@@ -18,7 +19,7 @@ export function bot(state:State):Command[]{
   const hurt=own.some(h=>h.hp<KITS[h.kit].hp*.72);
   for(const h of own){
     if(h.cool>0)continue;
-    if(h.kit==='Vesper'&&focus||h.kit==='Mender'&&hurt||h.kit==='Bulwark'&&enemies.some(e=>distance(e.p,CENTER)<5))
+    if(h.kit==='Vesper'&&focus||h.kit==='Mender'&&hurt||h.kit==='Bulwark'&&enemies.some(e=>distance(e.p,state.convoy?cartPoint(state.convoy):CENTER)<5))
       cmds.push({team:'red',kind:'skill',id:h.id});
   }
   return cmds;

@@ -1,14 +1,15 @@
 import {BASES,CENTER,FORM,GOAL,H,KITS,TICK,W,type Kit,type Point,type Team} from './data';
 import {closestCell,distance,route,sight,walkable} from './path';
+import {advanceConvoy,cartPoint,type Convoy} from './convoy';
 export type Stance='Push'|'Hold'|'Dive'|'Retreat';
-export type Scenario='hold'|'flank';
+export type Scenario='hold'|'flank'|'escort'|'intercept';
 export type Hero={id:string;team:Team;kit:Kit;p:Point;anchor:Point;hp:number;cool:number;ward:number;
   order:Point|null;path:Point[];targetKey:string};
 export type Command={team:Team;kind:'stance';value:Stance}|{team:Team;kind:'move';id:string;point:Point}|
   {team:Team;kind:'focus';id:string}|{team:Team;kind:'skill';id:string};
 export type Event={text:string;team:Team;from?:Point;to?:Point;fx?:'attack'|'heal'|'ward'|'burst'};
 export type Squad={stance:Stance;focus:string|null;points:number;energy:number};
-export type State={time:number;tick:number;scenario:Scenario;heroes:Hero[];squads:Record<Team,Squad>;winner:Team|'draw'|null;zone:Team|'contested'|'empty'};
+export type State={time:number;tick:number;scenario:Scenario;heroes:Hero[];squads:Record<Team,Squad>;winner:Team|'draw'|null;convoy:Convoy|null;zone:Team|'contested'|'empty'};
 const opposite=(team:Team):Team=>team==='blue'?'red':'blue';
 const alive=(h:Hero)=>h.hp>0;
 const maxHp=(h:Hero)=>KITS[h.kit].hp;
@@ -23,7 +24,17 @@ export function fresh(scenario:Scenario):State{
   place('blue',[{x:6.5,y:10.5},{x:5.5,y:8.5},{x:4.5,y:11.5}]);
   place('red',scenario==='hold'?[{x:18.5,y:9.5},{x:21.5,y:8.5},{x:22.5,y:11.5}]:
     [{x:21.5,y:10.5},{x:22.5,y:3.5},{x:23.5,y:11.5}]);
-  return {time:GOAL.seconds,tick:0,scenario,heroes,squads:{blue:squad('Hold'),red:squad('Hold')},winner:null,zone:'empty'};
+  const convoy:Convoy|null=scenario==='escort'||scenario==='intercept'
+    ?{attacker:scenario==='escort'?'blue':'red',travel:0,status:'Waiting for escort'}:null;
+  if(convoy){
+    for(const h of heroes){
+      const index=Number(h.id.at(-1)),attack=h.team===convoy.attacker;
+      const x=attack?6.5-index:[13.5,10.5,9.5][index];
+      h.p={x:h.team==='blue'?x:W-x,y:(attack?[10.5,8.5,11.5]:[9.5,8.5,11.5])[index]};
+      h.anchor={...h.p};
+    }
+  }
+  return {time:GOAL.seconds,tick:0,scenario,heroes,squads:{blue:squad('Hold'),red:squad('Hold')},winner:null,convoy,zone:'empty'};
 }
 const matching=(a:Hero,b:Hero)=>a.team===b.team;
 const byDistance=(origin:Point,a:Hero,b:Hero)=>distance(origin,a.p)-distance(origin,b.p)||a.id.localeCompare(b.id);
@@ -62,6 +73,10 @@ function targetPosition(h:Hero,s:State):Point|null{
     const d=Math.hypot(delta,dy)||1;
     if(d<=reach&&sight(h.p,focused.p))return null;
     return {x:focused.p.x-delta/d*reach*.7,y:focused.p.y-dy/d*reach*.7};
+  }
+  if(s.convoy){
+    const cart=cartPoint(s.convoy);
+    return {x:cart.x+dir*(h.team===s.convoy.attacker?offset.x:offset.x-1),y:cart.y+offset.y};
   }
   return {x:CENTER.x+dir*offset.x,y:CENTER.y+offset.y};
 }
@@ -124,6 +139,11 @@ export function step(previous:State,commands:readonly Command[]):{state:State;ev
   for(const h of s.heroes.filter(alive)){
     h.hp=Math.max(0,Math.min(maxHp(h),h.hp+(deltas.get(h.id)??0)));
     if(h.hp===0)events.push({text:h.kit+' down',team:h.team});
+  }
+  if(s.convoy){
+    const result=advanceConvoy(s.convoy,s.heroes,s.time);
+    s.convoy=result.convoy;s.winner=result.winner;
+    return {state:s,events};
   }
   const inZone=(t:Team)=>s.heroes.some(h=>h.team===t&&alive(h)&&distance(h.p,CENTER)<=GOAL.radius);
   const blue=inZone('blue'),red=inZone('red');

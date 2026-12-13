@@ -8,3 +8,5 @@
 .move-route.visible{visibility:visible}
 .move-route polyline{stroke-dasharray:6 6}
 .move-route .move-route-shadow{stroke:#121c25;stroke-width:4}
+.score[hidden]{display:none}
+.brief summary{color:var(--muted);font-size:.84rem;cursor:pointer}

@@ -25,7 +25,7 @@ The captain drafts a team from an original roster with recognizable roles and di
 
 **Swap heroes during a match.** Swapping is a captain's way to answer a composition or match situation. The working proposal is to allow a swap while out of the fight at spawn, not as an instant escape mid-fight. Exact eligibility, how charge carries over, and whether a ban stays in force after the draft are open. Make those effects clear before a player commits.
 
-**Objectives give fights a purpose.** A convoy with attack/defend side swaps is the first full-mode candidate, not a prerequisite for testing combat. Control space may also be useful as an early test mode. Use recognizable hero-shooter match structures where they make sense; when reference games differ, pick one rule and explain why it works for captain-versus-captain. Do not copy their characters, abilities verbatim, maps, assets, branding, or UI.
+**Objectives give fights a purpose.** Convoy is the first mode we are building. One team escorts moving cargo and the other contests it. The competitive target has attack/defend side swaps. Domination can coexist later; the fixed-point scrim is retained as a drill, not the primary mode. Use recognizable hero-shooter match structures where they make sense; when reference games differ, pick one rule and explain why it works for captain-versus-captain. Do not copy their characters, abilities verbatim, maps, assets, branding, or UI.
 
 ## Opponents and fairness
 
