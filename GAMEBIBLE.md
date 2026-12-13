@@ -4,7 +4,7 @@ Status: living design. The decisions below describe the game we want to make. Pr
 
 ## The pitch
 
-Two captains, two teams. Play a hero-shooter team fight as the esports captain rather than as one of its heroes. You draft, ban, swap, and call the plays. Your team handles aiming, firing, basic healing, and moving to the position you called. The match is one captain versus one captain, with a target of six original heroes per side. If there's one human player, the other captain is a bot.
+Two captains, two teams. Play a hero-shooter team fight as the esports captain rather than as one of its heroes. You draft, ban, swap, and call the plays. Your team handles aiming, firing, basic healing, and finding positions and moving to carry out your calls. The match is one captain versus one captain, with a target of six original heroes per side. If there's one human player, the other captain is a bot.
 
 ## What winning should feel like
 
@@ -19,7 +19,9 @@ The captain drafts a team from an original roster with recognizable roles and di
 
 ## During the match
 
-**Team calls first.** Common orders cover advancing, holding, focusing a target, diving and disengaging. An individual order can reposition a hero, peel for a teammate or line up a combo without cancelling everyone else's work. Routine movement and regrouping should not have a resource cost or a speed test.
+**Give tactical orders, not coordinates.** The captain decides what each hero should do, not where every step goes. Examples: tell the damage hero to take high ground, the tank to escort the cargo, or the support to cover a teammate. Heroes choose reachable positions, navigate to them, and adapt as the fight moves while keeping their assignment. A complete round should be playable without dragging units or clicking destinations. Exact-position orders are a prototype tool, not a required input; keep or remove them after testing the new loop.
+
+**Make assignments readable.** Show what a hero is trying to do, when they reach a useful position, and why an order is blocked. High ground must change the fight through sightlines and exposure, not just label a waypoint. When terrain has several relevant positions, the player should be able to pick a named position without micromanaging the route. Team calls such as advance, disengage, and focus should coordinate the heroes without asking the captain to steer them individually.
 
 **The tactical game stays intact.** Control space, exploit cover and sightlines, read an opponent's composition, count cooldowns, protect vulnerable teammates, line up abilities, and choose whether a fight is worth taking. Timing is still a skill: the aim is decisive timing windows and clear commitments, not rapidly clicking six portraits.
 
@@ -41,7 +43,7 @@ Every playable milestone works solo versus a bot, with instant rematches. The bo
 
 ## Open questions for the playtests
 
-1. How much automatic repositioning is helpful before the heroes stop obeying calls intuitively?
+1. Can the captain finish a Convoy round using tactical orders alone, and tell how a call like taking high ground changed the fight?
 2. Which information lets a captain read six heroes without needing six simultaneous mouse targets?
 3. Which swap and ultimate-charge rules reward adaptation without turning every lost fight into a mandatory swap?
 4. Which draft restrictions preserve counterplay without forcing composition mirrors?
