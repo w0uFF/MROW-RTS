@@ -1,11 +1,31 @@
 import './style.css';
-import {GOAL,KITS,TICK} from './data';
+import {KITS,TICK} from './data';
 import {bot} from './bot';
-import {distance} from './path';
+import {distance,walkable} from './path';
 import {fresh,step,type Command,type Event,type Scenario,type Stance} from './sim';
 import {arena} from './render';
 const el=<E extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as E;
 const canvas=el<HTMLCanvasElement>('board');
+const marker=document.createElement('span');
+marker.className='order-marker';
+marker.setAttribute('aria-hidden','true');
+marker.hidden=true;
+canvas.after(marker);
+let markerAnimation:Animation|undefined;
+function hideMarker(){markerAnimation?.cancel();marker.hidden=true;}
+function showMarker(event:PointerEvent,kind:'move'|'focus'|'blocked'){
+ const rect=canvas.getBoundingClientRect();
+ hideMarker();
+ marker.dataset.kind=kind;
+ marker.style.left=(event.clientX-rect.left)/rect.width*100+'%';
+ marker.style.top=(event.clientY-rect.top)/rect.height*100+'%';
+ marker.hidden=false;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ markerAnimation=marker.animate([
+  {opacity:1,scale:1},{opacity:0,scale:reduce?1:1.55}
+ ],{duration:420,easing:'ease-out'});
+ markerAnimation.onfinish=hideMarker;
+}
 let scene:ReturnType<typeof arena>|undefined;
 try{scene=arena(canvas);}catch{el('briefText').textContent='The arena needs WebGL. Enable hardware acceleration or try another browser.';for(const id of ['startHold','startFlank','retry'])el<HTMLButtonElement>(id).disabled=true;}
 let scenario:Scenario='hold',state=fresh(scenario),selected='blue0',playing=false,paused=false;
@@ -23,50 +43,66 @@ const createButtons=(target:string,team:'blue'|'red') => state.heroes.filter(h=>
  el(target).append(b);return b;
 });
 const heroes=[...createButtons('heroes','blue'),...createButtons('enemies','red')];
-function command(action:Command){if(playing&&!paused&&!state.winner)queue.push(action);}
+const canCommand=()=>playing&&!paused&&!state.winner;
+function command(action:Command){if(canCommand())queue.push(action);}
+const setText=(node:Element,value:string)=>{if(node.textContent!==value)node.textContent=value;};
+const setPressed=(node:Element,value:boolean)=>{
+ const next=String(value);if(node.getAttribute('aria-pressed')!==next)node.setAttribute('aria-pressed',next);
+};
+let feedDirty=true;
 function call(stance:Stance){command({team:'blue',kind:'stance',value:stance});}
 function update(){
  const {blue,red}=state.squads;
- el('blueScore').textContent=blue.points.toFixed(0);
- el('redScore').textContent=red.points.toFixed(0);
+ setText(el('blueScore'),blue.points.toFixed(0));
+ setText(el('redScore'),red.points.toFixed(0));
  const t=Math.max(0,Math.ceil(state.time-1e-8));
- el('clock').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
- el('zone').textContent={blue:'YOU CONTROL THE ZONE',red:'BOT CONTROLS THE ZONE',contested:'CONTESTED',empty:'OBJECTIVE OPEN'}[state.zone];
- el('stanceStatus').textContent=blue.stance;
- el('energy').textContent=blue.energy.toFixed(1)+' / 10';
- controls.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stance===blue.stance)));
+ setText(el('clock'),Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
+ setText(el('zone'),{blue:'YOU CONTROL THE ZONE',red:'BOT CONTROLS THE ZONE',contested:'CONTESTED',empty:'OBJECTIVE OPEN'}[state.zone]);
+ setText(el('stanceStatus'),blue.stance);
+ setText(el('energy'),blue.energy.toFixed(1)+' / 10');
+ controls.forEach(b=>setPressed(b,b.dataset.stance===blue.stance));
  for(const b of heroes){
   const h=state.heroes.find(h=>h.id===b.dataset.hero)!;
   const k=KITS[h.kit];
-  b.disabled=h.hp<=0;
-  b.setAttribute('aria-pressed',String(h.team==='blue'?h.id===selected:h.id===blue.focus));
+  if(b.disabled!==(h.hp<=0))b.disabled=h.hp<=0;
+  setPressed(b,h.team==='blue'?h.id===selected:h.id===blue.focus);
   if(h.team==='blue'){
-   b.querySelector('i')!.style.width=(h.hp/k.hp*100)+'%';
-   b.querySelector('small')!.textContent=h.hp<=0?'Down':k.role+' · '+k.skill+' '+(h.cool>0?Math.ceil(h.cool)+'s':blue.energy<k.cost?k.cost+' energy':'ready')+(h.order?' · Moving':'');
-  }else b.querySelector('b')!.textContent=h.hp>0?Math.ceil(h.hp)+' HP':'Down';
+   const bar=b.querySelector('i')!,width=(h.hp/k.hp*100).toFixed(2)+'%';
+   if(bar.dataset.width!==width){bar.dataset.width=width;bar.style.width=width;}
+   setText(b.querySelector('small')!,h.hp<=0?'Down':k.role+' · '+k.skill+' '+(h.cool>0?Math.ceil(h.cool)+'s':blue.energy<k.cost?k.cost+' energy':'ready')+(h.order?' · Moving':''));
+  }else setText(b.querySelector('b')!,h.hp>0?Math.ceil(h.hp)+' HP':'Down');
  }
- const feed=el('feed');
- feed.replaceChildren(...log.slice(-5).reverse().map(e=>{const li=document.createElement('li');li.textContent=(e.team==='blue'?'You: ':'Bot: ')+e.text;return li;}));
+ if(!feedDirty)return;
+ feedDirty=false;
+ el('feed').replaceChildren(...log.slice(-5).reverse().map(e=>{const li=document.createElement('li');li.textContent=(e.team==='blue'?'You: ':'Bot: ')+e.text;return li;}));
 }
 function intro(title:string,message:string){
  el('briefTitle').textContent=title;el('briefText').textContent=message;el('overlay').hidden=false;
 }
 function start(value:Scenario){
  if(!scene)return;
- scenario=value;state=fresh(value);selected='blue0';queue=[];log=[];playing=true;paused=false;
+ scenario=value;state=fresh(value);selected='blue0';queue=[];log=[];playing=true;paused=false;feedDirty=true;hideMarker();
  el('overlay').hidden=true;canvas.focus();update();
 }
 el('startHold').onclick=()=>start('hold');
 el('startFlank').onclick=()=>start('flank');
 el('retry').onclick=()=>start(scenario);
 for(const button of controls)button.onclick=()=>call(button.dataset.stance as Stance);
-canvas.addEventListener('contextmenu',e=>{
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointerdown',e=>{
+ if(e.button!==2)return;
  e.preventDefault();
+ if(!canCommand())return;
  const p=scene?.at(e.clientX,e.clientY);
  if(!p)return;
  const target=state.heroes.find(h=>h.team==='red'&&h.hp>0&&distance(h.p,p)<1.07);
- if(target)command({team:'blue',kind:'focus',id:target.id});
- else command({team:'blue',kind:'move',id:selected,point:p});
+ if(target){
+  command({team:'blue',kind:'focus',id:target.id});
+  showMarker(e,'focus');
+ }else if(walkable(p.x,p.y)&&state.heroes.some(h=>h.id===selected&&h.hp>0)){
+  command({team:'blue',kind:'move',id:selected,point:p});
+  showMarker(e,'move');
+ }else showMarker(e,'blocked');
 });
 canvas.addEventListener('click',e=>{
  const p=scene?.at(e.clientX,e.clientY);
@@ -86,7 +122,7 @@ window.addEventListener('keydown',e=>{
  else if(k==='escape'&&playing&&!state.winner){
   e.preventDefault();
   paused=!paused;
-  if(paused)intro('Scrim paused','Press Escape to resume, or choose either opening to restart.');
+  if(paused){hideMarker();intro('Scrim paused','Press Escape to resume, or choose either opening to restart.');}
   else{el('overlay').hidden=true;canvas.focus();}
  }
 });
@@ -95,14 +131,17 @@ function frame(now:number){
  const elapsed=Math.min(.25,(now-past)/1000);past=now;
  if(playing&&!paused&&!state.winner){
   acc+=elapsed;
+  let advanced=false;
   while(acc>=TICK&&!state.winner){
    acc-=TICK;
    const result=step(state,[...queue,...bot(state)]);
    queue=[];state=result.state;scene?.events(result.events);
-   log=[...log,...result.events.filter(e=>e.text)].slice(-30);
+   const messages=result.events.filter(e=>e.text);
+   if(messages.length){log=[...log,...messages].slice(-30);feedDirty=true;}
    if(!state.heroes.some(h=>h.id===selected&&h.hp>0))selected=state.heroes.find(h=>h.team==='blue'&&h.hp>0)?.id??selected;
-   update();
+   advanced=true;
   }
+  if(advanced)update();
   if(state.winner){
    const outcome=state.winner==='blue'?'Scrim won.':state.winner==='red'?'Scrim lost.':'Draw.';
    const score=state.squads.blue.points.toFixed(1)+' to '+state.squads.red.points.toFixed(1)+' seconds on the objective.';

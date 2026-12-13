@@ -4,7 +4,7 @@ import {type Event,type Hero,type State} from './sim';
 type Visual={group:T.Group; ring:T.Mesh<T.RingGeometry,T.MeshBasicMaterial>; hp:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>;p:Point};
 export function arena(canvas:HTMLCanvasElement) {
  const renderer=new T.WebGLRenderer({canvas,antialias:true});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8));
+ const pixelBudget=1_000_000;
  renderer.setClearColor(0x121c25);
  const scene=new T.Scene();
  scene.add(new T.HemisphereLight(0xe4f7ff,0x405464,2.1));
@@ -26,11 +26,14 @@ export function arena(canvas:HTMLCanvasElement) {
  const visuals=new Map<string,Visual>(),clock=()=>performance.now();
  const traces:{line:T.Line;time:number}[]=[];
  const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0),pick=new T.Vector3();
- let sizeX=0,sizeY=0;
+ let sizeX=0,sizeY=0,pixelRatio=0,lastPaint=clock();
  function resize(){
   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
-  if(w===sizeX&&h===sizeY)return;
-  sizeX=w;sizeY=h;renderer.setSize(w,h,false);
+  const ratioLimit=Math.min(window.devicePixelRatio,1.5,Math.sqrt(pixelBudget/(w*h)));
+  if(w===sizeX&&h===sizeY&&ratioLimit===pixelRatio)return;
+  sizeX=w;sizeY=h;
+  if(ratioLimit!==pixelRatio){renderer.setPixelRatio(ratioLimit);pixelRatio=ratioLimit;}
+  renderer.setSize(w,h,false);
   const ratio=w/h,hhalf=Math.max(9.25,17.6/ratio);
   Object.assign(camera,{top:hhalf,bottom:-hhalf,left:-hhalf*ratio,right:hhalf*ratio});camera.updateProjectionMatrix();camera.updateMatrixWorld();
  }
@@ -60,15 +63,16 @@ export function arena(canvas:HTMLCanvasElement) {
  }
  function paint(state:State,selection:string){
   resize();
+  const now=clock(),blend=1-Math.exp(-Math.max(0,now-lastPaint)/26);
+  lastPaint=now;
   for(const h of state.heroes){
    const v=visuals.get(h.id)??make(h);visuals.set(h.id,v);
-   if(distanceSquared(v.p,h.p)>12)v.p={...h.p};else {v.p.x+=(h.p.x-v.p.x)*.34;v.p.y+=(h.p.y-v.p.y)*.34;}
+   if(distanceSquared(v.p,h.p)>12)v.p={...h.p};else {v.p.x+=(h.p.x-v.p.x)*blend;v.p.y+=(h.p.y-v.p.y)*blend;}
    v.group.position.set(v.p.x,0,v.p.y);v.group.visible=h.hp>0;
    v.ring.material.color.setHex(h.id===selection?0xffdc86:h.ward>0?0xd4f4ff:state.squads.blue.focus===h.id?0xf9ac6a:h.team==='blue'?0x4ab7f7:0xf07f6d);
    v.hp.scale.x=Math.max(.02,h.hp/KITS[h.kit].hp);
   }
   ringMat.color.setHex(state.zone==='blue'?0x7ed7ff:state.zone==='red'?0xff9e8d:state.zone==='contested'?0xffdf8d:0xc2a675);
-  const now=clock();
   for(let i=traces.length-1;i>=0;i--){
    const tr=traces[i],ratio=(now-tr.time)/260;
    if(ratio>=1){scene.remove(tr.line);tr.line.geometry.dispose();(tr.line.material as T.Material).dispose();traces.splice(i,1);}
@@ -77,6 +81,7 @@ export function arena(canvas:HTMLCanvasElement) {
   renderer.render(scene,camera);
  }
  return {paint,events,at(clientX:number,clientY:number):Point|null{
+  resize();
   const rect=canvas.getBoundingClientRect();
   const coords=new T.Vector2((clientX-rect.x)*2/rect.width-1,1-(clientY-rect.y)*2/rect.height);
   ray.setFromCamera(coords,camera);
