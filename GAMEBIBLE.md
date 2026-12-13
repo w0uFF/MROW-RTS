@@ -25,6 +25,8 @@ The captain drafts a team from an original roster with recognizable roles and di
 
 **Make assignments readable.** Show what a hero is trying to do, when they reach a useful position, and why an order is blocked. High ground must change the fight through sightlines and exposure, not just label a waypoint. When terrain has several relevant positions, the player should be able to pick a named position without micromanaging the route. Team calls such as advance, disengage, and focus should coordinate the heroes without asking the captain to steer them individually.
 
+**Prepare conditional calls.** The captain can name who acts, on what observable trigger, and in what order. Example: “When the enemy DPS uses their ultimate, Support 1 uses their ultimate first; Support 2 holds theirs.” Show the plan as armed, fired, or blocked. Never use hidden enemy information or silently burn the backup ultimate when the first one cannot fire. The exact fallback and order expiry rules are playtest questions.
+
 **The tactical game stays intact.** Control space, exploit cover and sightlines, read an opponent's composition, count cooldowns, protect vulnerable teammates, line up abilities, and choose whether a fight is worth taking. Timing is still a skill: the aim is decisive timing windows and clear commitments, not rapidly clicking six portraits.
 
 **Swap heroes during a match.** Swapping is a captain's way to answer a composition or match situation. The working proposal is to allow a swap while out of the fight at spawn, not as an instant escape mid-fight. Exact eligibility, how charge carries over, and whether a ban stays in force after the draft are open. Make those effects clear before a player commits.
