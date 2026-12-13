@@ -1,5 +1,6 @@
 import './style.css';
 import {KITS,TICK} from './data';
+import {CONVOY} from './convoy';
 import {bot} from './bot';
 import {distance,walkable} from './path';
 import {fresh,step,type Command,type Event,type Scenario,type Stance} from './sim';
@@ -27,8 +28,8 @@ function showMarker(event:PointerEvent,kind:'move'|'focus'|'blocked'){
  markerAnimation.onfinish=hideMarker;
 }
 let scene:ReturnType<typeof arena>|undefined;
-try{scene=arena(canvas);}catch{el('briefText').textContent='The arena needs WebGL. Enable hardware acceleration or try another browser.';for(const id of ['startHold','startFlank','retry'])el<HTMLButtonElement>(id).disabled=true;}
-let scenario:Scenario='hold',state=fresh(scenario),selected='blue0',playing=false,paused=false;
+try{scene=arena(canvas);}catch{el('briefText').textContent='The arena needs WebGL. Enable hardware acceleration or try another browser.';for(const id of ['startEscort','startIntercept','startHold','startFlank','retry'])el<HTMLButtonElement>(id).disabled=true;}
+let scenario:Scenario='escort',state=fresh(scenario),selected='blue0',playing=false,paused=false;
 let queue:Command[]=[],log:Event[]=[];
 const stances:Stance[]=['Push','Hold','Dive','Retreat'];
 const controls=[...document.querySelectorAll<HTMLButtonElement>('[data-stance]')];
@@ -53,11 +54,35 @@ let feedDirty=true;
 function call(stance:Stance){command({team:'blue',kind:'stance',value:stance});}
 function update(){
  const {blue,red}=state.squads;
- setText(el('blueScore'),blue.points.toFixed(0));
- setText(el('redScore'),red.points.toFixed(0));
+ const ult=state.ultimates,plan=ult?.counter.blue;
+ el('ultimatePlan').hidden=!ult;
+ if(ult&&plan){
+  const mender=state.heroes.find(h=>h.id==='blue2'),vesper=state.heroes.find(h=>h.id==='blue1');
+  setPressed(el('armCounter'),plan.status==='Armed');
+  el<HTMLButtonElement>('armCounter').disabled=plan.status!=='Armed'&&(!mender?.hp||ult.spent.includes(mender.id));
+  el<HTMLButtonElement>('castPulse').disabled=!vesper?.hp||ult.spent.includes(vesper.id);
+  setText(el('armCounter'),plan.status==='Armed'?'Cancel Mender’s response':'Arm Mender’s response');
+  setText(el('ultimateStatus'),plan.status==='Idle'?'No response planned.':plan.status==='Armed'
+   ?'Armed: Mender will answer enemy Vesper’s Pulse with Shelter.':plan.status==='Fired'
+   ?'Fired: Mender used Shelter.':'Blocked: '+plan.reason+'.');
+ }
+ const convoy=state.convoy;
+ el('controlScore').hidden=!!convoy;
+ el('botScore').hidden=!!convoy;
+ el('convoyScore').hidden=!convoy;
+ if(convoy){
+  setText(el('convoyRole'),convoy.attacker==='blue'?'ATTACK':'DEFEND');
+  setText(el('convoyProgress'),Math.floor(convoy.travel/CONVOY.length*100)+'%');
+  setText(el('zone'),convoy.status.toUpperCase());
+  setText(el('boardNote'),convoy.attacker==='blue'?'Stay by the cargo. Clear defenders to move.':'Contest the cargo. Hold until time runs out.');
+ }else{
+  setText(el('blueScore'),blue.points.toFixed(0));
+  setText(el('redScore'),red.points.toFixed(0));
+  setText(el('zone'),{blue:'YOU CONTROL THE ZONE',red:'BOT CONTROLS THE ZONE',contested:'CONTESTED',empty:'OBJECTIVE OPEN'}[state.zone]);
+  setText(el('boardNote'),'Contest the ring • First to 18 seconds wins');
+ }
  const t=Math.max(0,Math.ceil(state.time-1e-8));
  setText(el('clock'),Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
- setText(el('zone'),{blue:'YOU CONTROL THE ZONE',red:'BOT CONTROLS THE ZONE',contested:'CONTESTED',empty:'OBJECTIVE OPEN'}[state.zone]);
  setText(el('stanceStatus'),blue.stance);
  setText(el('energy'),blue.energy.toFixed(1)+' / 10');
  controls.forEach(b=>setPressed(b,b.dataset.stance===blue.stance));
@@ -84,9 +109,13 @@ function start(value:Scenario){
  scenario=value;state=fresh(value);selected='blue0';queue=[];log=[];playing=true;paused=false;feedDirty=true;hideMarker();
  el('overlay').hidden=true;canvas.focus();update();
 }
+el('startEscort').onclick=()=>start('escort');
+el('startIntercept').onclick=()=>start('intercept');
 el('startHold').onclick=()=>start('hold');
 el('startFlank').onclick=()=>start('flank');
 el('retry').onclick=()=>start(scenario);
+el('castPulse').onclick=()=>command({team:'blue',kind:'cast-ultimate',id:'blue1'});
+el('armCounter').onclick=()=>command({team:'blue',kind:'set-counter',id:state.ultimates?.counter.blue.status==='Armed'?null:'blue2'});
 for(const button of controls)button.onclick=()=>call(button.dataset.stance as Stance);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
@@ -122,7 +151,7 @@ window.addEventListener('keydown',e=>{
  else if(k==='escape'&&playing&&!state.winner){
   e.preventDefault();
   paused=!paused;
-  if(paused){hideMarker();intro('Scrim paused','Press Escape to resume, or choose either opening to restart.');}
+  if(paused){hideMarker();intro('Scrim paused','Press Escape to resume, or choose a playtest to restart.');}
   else{el('overlay').hidden=true;canvas.focus();}
  }
 });
@@ -144,8 +173,12 @@ function frame(now:number){
   if(advanced)update();
   if(state.winner){
    const outcome=state.winner==='blue'?'Scrim won.':state.winner==='red'?'Scrim lost.':'Draw.';
+   if(state.convoy){
+    intro(state.convoy.status==='Delivered'?'Cargo delivered.':'Cargo stopped.',outcome+' Cargo progress: '+Math.floor(state.convoy.travel/CONVOY.length*100)+'%.');
+   }else{
    const score=state.squads.blue.points.toFixed(1)+' to '+state.squads.red.points.toFixed(1)+' seconds on the objective.';
    intro(outcome,score+' Try the same opening with a different call.');
+   }
   }
  }else acc=0;
  scene?.paint(state,selected);requestAnimationFrame(frame);

@@ -8,3 +8,10 @@
 .move-route.visible{visibility:visible}
 .move-route polyline{stroke-dasharray:6 6}
 .move-route .move-route-shadow{stroke:#121c25;stroke-width:4}
+.score[hidden]{display:none}
+.brief summary{color:var(--muted);font-size:.84rem;cursor:pointer}
+.ultimate-plan{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;border-top:1px solid var(--line);padding:.75rem 0}
+.ultimate-plan[hidden]{display:none}
+.ultimate-plan p{color:var(--muted);font-size:.77rem;margin-top:.25rem}
+.ultimate-plan button{font-size:.84rem}
+.ultimate-plan .actions{flex-wrap:wrap}
