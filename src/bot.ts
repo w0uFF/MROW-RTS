@@ -1,6 +1,7 @@
 import {CENTER,KITS,type Point} from './data';
 import {distance,sight} from './path';
 import {cartPoint} from './convoy';
+import {pulseTarget} from './ultimate';
 import {type Command,type State} from './sim';
 export function bot(state:State):Command[]{
   if(state.tick%10!==0||state.winner)return [];
@@ -15,6 +16,13 @@ export function bot(state:State):Command[]{
     const p:Point={x:10.5,y:3.5};
     if(state.tick===0||state.tick>=10&&state.tick<=60&&!flank.order&&distance(flank.p,p)>1)
       cmds.push({team:'red',kind:'move',id:flank.id,point:p});
+  }
+  if(state.ultimates){
+    const support=own.find(h=>h.kit==='Mender');
+    if(support&&state.ultimates.counter.red.status==='Idle')
+      cmds.push({team:'red',kind:'set-counter',id:support.id});
+    if(flank&&state.tick>=25&&!state.ultimates.spent.includes(flank.id)&&pulseTarget(flank,state.heroes))
+      cmds.push({team:'red',kind:'cast-ultimate',id:flank.id});
   }
   const hurt=own.some(h=>h.hp<KITS[h.kit].hp*.72);
   for(const h of own){

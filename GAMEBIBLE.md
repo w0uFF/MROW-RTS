@@ -45,6 +45,10 @@ Every playable milestone works solo versus a bot, with instant rematches. The bo
 - No draft, bans, player-authored roster, swaps, ultimates, fog of war, full convoy round or networking in this first playtest.
 - Test question: can you beat the same opening with a better plan, and can you tell what caused the difference?
 
+## Competitive references
+
+See [competitive references and call vocabulary](docs/COMPETITIVE-REFERENCE.md) for official sources and the MROW decisions they inform. The first conditional-call drill only connects Vesper’s Pulse and Mender’s Shelter; the playbook’s trigger, actor and ordered-action contract is not tied to those heroes.
+
 ## Open questions for the playtests
 
 1. Can the captain finish a Convoy round using tactical orders alone, and tell how a call like taking high ground changed the fight?

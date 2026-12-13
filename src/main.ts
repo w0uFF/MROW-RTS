@@ -54,6 +54,18 @@ let feedDirty=true;
 function call(stance:Stance){command({team:'blue',kind:'stance',value:stance});}
 function update(){
  const {blue,red}=state.squads;
+ const ult=state.ultimates,plan=ult?.counter.blue;
+ el('ultimatePlan').hidden=!ult;
+ if(ult&&plan){
+  const mender=state.heroes.find(h=>h.id==='blue2'),vesper=state.heroes.find(h=>h.id==='blue1');
+  setPressed(el('armCounter'),plan.status==='Armed');
+  el<HTMLButtonElement>('armCounter').disabled=plan.status!=='Armed'&&(!mender?.hp||ult.spent.includes(mender.id));
+  el<HTMLButtonElement>('castPulse').disabled=!vesper?.hp||ult.spent.includes(vesper.id);
+  setText(el('armCounter'),plan.status==='Armed'?'Cancel Mender’s response':'Arm Mender’s response');
+  setText(el('ultimateStatus'),plan.status==='Idle'?'No response planned.':plan.status==='Armed'
+   ?'Armed: Mender will answer enemy Vesper’s Pulse with Shelter.':plan.status==='Fired'
+   ?'Fired: Mender used Shelter.':'Blocked: '+plan.reason+'.');
+ }
  const convoy=state.convoy;
  el('controlScore').hidden=!!convoy;
  el('botScore').hidden=!!convoy;
@@ -102,6 +114,8 @@ el('startIntercept').onclick=()=>start('intercept');
 el('startHold').onclick=()=>start('hold');
 el('startFlank').onclick=()=>start('flank');
 el('retry').onclick=()=>start(scenario);
+el('castPulse').onclick=()=>command({team:'blue',kind:'cast-ultimate',id:'blue1'});
+el('armCounter').onclick=()=>command({team:'blue',kind:'set-counter',id:state.ultimates?.counter.blue.status==='Armed'?null:'blue2'});
 for(const button of controls)button.onclick=()=>call(button.dataset.stance as Stance);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{

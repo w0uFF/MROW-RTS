@@ -3,6 +3,7 @@ import {CENTER,GOAL,H,KITS,W,WALLS,type Point} from './data';
 import {type Event,type Hero,type State} from './sim';
 import {routeOverlay,selectedMoveRoute} from './route-overlay';
 import {cartPoint,CONVOY} from './convoy';
+import {PULSE} from './ultimate';
 type Visual={group:T.Group; ring:T.Mesh<T.RingGeometry,T.MeshBasicMaterial>; hp:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>;p:Point};
 export function arena(canvas:HTMLCanvasElement) {
  const renderer=new T.WebGLRenderer({canvas,antialias:true});
@@ -36,6 +37,11 @@ export function arena(canvas:HTMLCanvasElement) {
  const ends=[CONVOY.start,CONVOY.start+CONVOY.length].map(x=>{
   const bar=new T.Mesh(new T.PlaneGeometry(.18,3.8),railMaterial);
   bar.rotation.x=-Math.PI/2;bar.position.set(x,.04,CENTER.y);scene.add(bar);return bar;
+ });
+ const threatGeometry=new T.RingGeometry(PULSE.radius-.16,PULSE.radius,64);
+ const threats=(['blue','red'] as const).map(team=>{
+  const ring=new T.Mesh(threatGeometry,new T.MeshBasicMaterial({color:team==='blue'?0x9fe5f4:0xff866d,side:T.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring);return {team,ring};
  });
  const visuals=new Map<string,Visual>(),clock=()=>performance.now();
  const traces:{line:T.Line;time:number}[]=[];
@@ -103,6 +109,11 @@ export function arena(canvas:HTMLCanvasElement) {
    const tr=traces[i],ratio=(now-tr.time)/260;
    if(ratio>=1){scene.remove(tr.line);tr.line.geometry.dispose();(tr.line.material as T.Material).dispose();traces.splice(i,1);}
    else (tr.line.material as T.LineBasicMaterial).opacity=.78*(1-ratio);
+  }
+  for(const {team,ring} of threats){
+   const pulse=state.ultimates?.blasts.find(b=>b.owner===team);
+   ring.visible=!!pulse;
+   if(pulse)ring.position.set(pulse.center.x,.085,pulse.center.y);
   }
   const ordered=selectedMoveRoute(state,selection);
   orders.paint(ordered?.p??null,ordered?.path??[],sizeX,sizeY,project);
