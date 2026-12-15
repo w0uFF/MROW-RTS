@@ -1,0 +1,195 @@
+--- a/main/arcade_golf_gui.lua
++++ b/main/arcade_golf_gui.lua
+@@ -1,5 +1,6 @@
+ local Locale=require("main.game_locale")
+ local P=require("main.arcade_golf")
++local Scenery=require("main.pocket_putt_scenery")
+ local M={}
+ local V,T=vmath.vector3,vmath.vector4
+ local cream=T(.98,.96,.85,1)
+@@ -9,11 +10,6 @@
+ local dim=T(.62,.79,.72,1)
+ local night=T(.038,.081,.090,1)
+ local white=T(1,1,1,1)
+-local palettes={
+-    garden={rail=T(.78,.60,.36,1),base=T(.15,.23,.17,1),props={"hedge","bush","post","bush","hedge","bush"},tint=T(.68,.87,.73,1)},
+-    dunes={rail=T(.79,.59,.37,1),base=T(.47,.33,.23,1),props={"palm","dry_rock","palm","dry_rock","palm","dry_rock"},tint=T(.88,.77,.56,1)},
+-    water={rail=T(.55,.65,.63,1),base=T(.22,.31,.30,1),props={"ruins","cairn","bush","cairn","ruins","bush"},tint=T(.75,.87,.81,1)},
+-}
+ local skins={hedge="hedge",dune_rock="dry_rock",moss_rock="cairn"}
+ local function tr(en,fr) return Locale.current()=="fr" and fr or en end
+ local function sprite(rect,x,y,w,h,id,tint)
+@@ -27,18 +23,15 @@
+ local function size(n,x,y) gui.set_size(n,V(x,y,0)) end
+ local function on(n,state) gui.set_enabled(n,not not state) end
+ function M.new(rect,text,touch)
+-    local v={sand={},wall={},line={},holes={},landscape={},water={},rounds={},rails={},touch=touch}
++    local v={sand={},wall={},line={},holes={},water={},rounds={},rails={},badges={},bridge_edges={},touch=touch}
+     rect(480,270,2400,1600,nil,night)
+     v.frame=rect(480,263,903,355,nil,night)
+     rect(480,256,805,330,nil,T(.025,.069,.073,1))
+     v.turf=sprite(rect,480,264,P.right-P.left,P.top-P.bottom,"turf_garden")
+     for _,y in ipairs({P.bottom-2,P.top+2}) do v.rails[#v.rails+1]=rect(480,y,786,5,nil,cream) end
+     for _,x in ipairs({P.left-2,P.right+2}) do v.rails[#v.rails+1]=rect(x,264,5,310,nil,cream) end
+-    for i=1,6 do
+-        local left=i<=3
+-        local x=left and 56 or 903
+-        local y=133+(i-1)%3*122
+-        v.landscape[i]=sprite(rect,x,y,49,45,"bush")
++    for i,b in ipairs(Scenery.margin(P)) do
++        v.badges[i]=sprite(rect,b.x,b.y,b.w,b.h,i==1 and "landmark_keep" or "verge_tree")
+     end
+     for i=1,2 do
+         v.sand[i]={
+@@ -54,12 +47,10 @@
+     end
+     v.bridge_border=rect(0,0,1,1,nil,T(.34,.30,.23,1))
+     v.bridge=sprite(rect,0,0,1,1,"bridge")
+-    v.green=sprite(rect,0,0,96,72,"ball",T(.46,.79,.38,.48))
+-    v.cup_ring=sprite(rect,0,0,31,31,"ball",T(.73,.90,.63,.94))
+-    v.cup=sprite(rect,0,0,23,23,"ball",T(.05,.12,.10,1))
++    for i=1,2 do v.bridge_edges[i]=rect(0,0,1,1,nil,cream) end
++    v.cup=sprite(rect,0,0,29,29,"socket")
+     v.flag=sprite(rect,0,0,32,27,"flag",T(1,.89,.63,1))
+-    for i=1,34 do v.line[i]=sprite(rect,0,0,6,6,"ball",mint) end
+-    v.stop_mark=sprite(rect,0,0,12,12,"ball",gold)
++    for i=1,5 do v.line[i]=sprite(rect,0,0,6,6,"ball",mint) end
+     v.shadow=sprite(rect,0,0,16,12,"ball",T(.048,.15,.13,.69))
+     v.ball=sprite(rect,0,0,16,16,"ball")
+     v.note=text(480,437,"",.41,dim)
+@@ -92,17 +83,17 @@
+ end
+ local function draw_course(v,course)
+     v.map=course
+-    local colors=palettes[course.id]
++    local theme=Scenery.theme(course.id)
++    skin(v.badges[1],theme.badge)
++    skin(v.badges[2],theme.foliage)
+     skin(v.turf,"turf_"..course.id)
+-    gui.set_color(v.frame,colors.base)
+-    for _,n in ipairs(v.rails) do gui.set_color(n,colors.rail) end
+-    for i,n in ipairs(v.landscape) do
+-        skin(n,colors.props[i]);gui.set_color(n,colors.tint)
+-    end
+-    move(v.green,course.cup_x,course.cup_y)
+-    move(v.cup_ring,course.cup_x,course.cup_y)
++    gui.set_color(v.frame,T(theme.base[1],theme.base[2],theme.base[3],theme.base[4]))
++    for _,n in ipairs(v.rails) do gui.set_color(n,T(theme.trim[1],theme.trim[2],theme.trim[3],theme.trim[4])) end
+     move(v.cup,course.cup_x,course.cup_y)
+-    move(v.flag,course.cup_x+11,course.cup_y+18)
++    skin(v.flag,theme.flag)
++    gui.set_color(v.flag,white)
++    local fx,fy,fw,fh=Scenery.flag_bounds(course)
++    move(v.flag,fx,fy);size(v.flag,fw,fh)
+     for i,sand in ipairs(v.sand) do
+         local b=course.sand[i]
+         on(sand.surface,b);on(sand.label,b)
+@@ -124,7 +115,7 @@
+         local b=course.walls[i]
+         on(w.shadow,b);on(w.top,b)
+         if b then
+-            skin(w.top,course.id=="water" and "ruin" or "brick")
++            skin(w.top,theme.stone)
+             block(w.shadow,b,-3);block(w.top,b)
+         end
+     end
+@@ -138,10 +129,15 @@
+         end
+     end
+     on(v.bridge,course.bridge);on(v.bridge_border,course.bridge)
++    for _,edge in ipairs(v.bridge_edges) do on(edge,course.bridge) end
+     if course.bridge then
+         local b=course.bridge
+         block(v.bridge_border,b);size(v.bridge_border,b.w+4,b.h)
+         block(v.bridge,b)
++        for i,edge in ipairs(Scenery.bridge_edges(b)) do
++            move(v.bridge_edges[i],edge.x,edge.y);size(v.bridge_edges[i],edge.w,edge.h)
++            gui.set_color(v.bridge_edges[i],T(.91,.82,.59,1))
++        end
+     end
+     Locale.write(v.track,("%s  /  PAR %d"):format(tr(course.name,course.name_fr),course.par))
+ end
+@@ -165,24 +161,12 @@
+     gui.set_text(v.power,("%02d%%"):format(math.floor(s.power*100+.5)))
+     size(v.meter,math.max(1,424*s.power),9)
+     gui.set_color(v.meter,s.power>.81 and gold or mint)
+-    if aimed and (v.last_aim~=s.aim or v.last_power~=s.power or v.last_x~=s.x or v.last_y~=s.y) then
+-        v.last_aim,v.last_power,v.last_x,v.last_y=s.aim,s.power,s.x,s.y
+-        v.path,v.stop_kind=P.preview(s)
+-    end
+-    local path=aimed and v.path or nil
+     for i,n in ipairs(v.line) do
+-        local pt=path and path[i]
+-        on(n,pt)
+-        if pt then
+-            move(n,pt[1],pt[2])
+-            gui.set_color(n,pt[3]=="bank" and gold or T(.79,1,.87,.87-math.min(i-1,33)*.012))
+-        end
+-    end
+-    local last=path and path[#path]
+-    on(v.stop_mark,last)
+-    if last then
+-        move(v.stop_mark,last[1],last[2])
+-        gui.set_color(v.stop_mark,v.stop_kind=="water" and rose or v.stop_kind=="cup" and mint or gold)
++        local x=s.x+math.cos(s.aim)*(12+i*7)
++        local y=s.y+math.sin(s.aim)*(12+i*7)
++        local show=aimed and i<=5 and x>=P.left and x<=P.right and y>=P.bottom and y<=P.top
++        on(n,show)
++        if show then move(n,x,y);gui.set_color(n,T(.79,1,.87,.96-i*.095)) end
+     end
+     local note,col
+     if s.phase=="splash" then
+@@ -193,14 +177,9 @@
+             or strokes<course.par and "BIRDIE!" or strokes==course.par and "PAR!" or tr("SUNK!","DEDANS !"),mint
+     elseif rolling then
+         note,col=tr("LET THE BALL COME TO REST","ATTENDS L’ARRÊT DE LA BALLE"),dim
+-    elseif path and v.stop_kind=="water" then
+-        note,col=tr("THIS SHOT REACHES WATER  /  AIM THROUGH THE BRIDGE",
+-            "CE COUP FINIT DANS L’EAU  /  VISE LE PONT"),rose
+-    elseif path and v.stop_kind=="cup" then
+-        note,col=tr("LINED UP FOR THE CUP","LE COUP VISE JUSTE"),mint
+     elseif course.id=="garden" then
+-        note,col=tr("CURVED HEDGES CAN BANK A PUTT  /  GOLD DOTS MARK THE BOUNCE",
+-            "REBONDIS SUR LES HAIES  /  LES POINTS DORÉS MARQUENT LE REBOND"),dim
++        note,col=tr("CURVED HEDGES CAN BANK A PUTT",
++            "REBONDIS SUR LES HAIES"),dim
+     elseif course.id=="dunes" then
+         note,col=tr("HEAVY SAND CUTS THE ROLL  /  FOLLOW THE CLEAR EDGE OR ADD POWER",
+             "LE SABLE FREINE LA BALLE  /  LONGE LE BORD OU DOSE PLUS FORT"),dim
+--- a/art/arcade_golf.atlas
++++ b/art/arcade_golf.atlas
+@@ -16,6 +16,16 @@
+ images { image: "/art/golf_hedge.png" }
+ images { image: "/art/golf_dry_rock.png" }
+ images { image: "/art/golf_post.png" }
++images { image: "/art/golf_landmark_arch.png" }
++images { image: "/art/golf_landmark_keep.png" }
++images { image: "/art/golf_landmark_mill.png" }
++images { image: "/art/golf_flag_jade.png" }
++images { image: "/art/golf_flag_navy.png" }
++images { image: "/art/golf_flag_ruby.png" }
++images { image: "/art/golf_verge_tree.png" }
++images { image: "/art/golf_verge_rocks.png" }
++images { image: "/art/golf_verge_reeds.png" }
++images { image: "/art/golf_socket.png" }
+ margin: 1
+ inner_padding: 1
+ extrude_borders: 2
+--- a/tests/arcade_golf_gui_test.lua
++++ b/tests/arcade_golf_gui_test.lua
+@@ -20,10 +20,13 @@
+     assert(#nodes<125 and v.ball.texture=="arcade_golf" and v.ball.flipbook=="golf_ball")
+     assert(v.track.text:find("PAR 2",1,true) and v.action.text==(touch and "FRAPPER" or "PUTT"))
+     assert(v.turf.flipbook=="golf_turf_garden" and not v.bridge.enabled)
+-    assert(v.remaining.text:find("10",1,true) and v.stop_mark.enabled and v.line[1].enabled)
++    assert(v.flag.flipbook=="golf_flag_ruby" and v.badges[1].flipbook=="golf_landmark_keep")
++    assert(v.badges[1].position==nil or v.badges[1].position[1]<P.left)
++    for _,edge in ipairs(v.bridge_edges) do assert(not edge.enabled) end
++    assert(v.remaining.text:find("10",1,true) and not v.stop_mark and v.line[1].enabled)
+     assert(v.sand[1].surface.enabled and not v.sand[2].surface.enabled and v.wall[1].shadow.enabled and v.rounds[1].top.enabled)
+     for _,n in ipairs(nodes) do assert(not (n.x>=817 and n.y>=502),"reserved leave range") end
+-    s.phase="roll";G.update(v,s);assert(not v.stop_mark.enabled and not v.line[1].enabled)
++    s.phase="roll";G.update(v,s);assert(not v.stop_mark and not v.line[1].enabled)
+     s.phase="sink";s.cups=1;s.results[1]=1;G.update(v,s)
+     assert(not v.ball.enabled and v.note.text and #v.note.text>5 and v.holes[1].count.text=="1")
+ end
