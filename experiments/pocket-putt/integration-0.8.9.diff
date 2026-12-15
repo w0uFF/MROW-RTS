@@ -19,7 +19,7 @@
  local skins={hedge="hedge",dune_rock="dry_rock",moss_rock="cairn"}
  local function tr(en,fr) return Locale.current()=="fr" and fr or en end
  local function sprite(rect,x,y,w,h,id,tint)
-@@ -27,18 +23,15 @@
+@@ -27,24 +23,18 @@
  local function size(n,x,y) gui.set_size(n,V(x,y,0)) end
  local function on(n,state) gui.set_enabled(n,not not state) end
  function M.new(rect,text,touch)
@@ -40,8 +40,15 @@
 +        v.badges[i]=sprite(rect,b.x,b.y,b.w,b.h,i==1 and "landmark_keep" or "verge_tree")
      end
      for i=1,2 do
-         v.sand[i]={
-@@ -54,12 +47,10 @@
+-        v.sand[i]={
+-            surface=sprite(rect,0,0,1,1,"bunker"),
+-            label=text(0,0,tr("SAND","SABLE"),.29,T(.35,.25,.13,1),true),
+-        }
++        v.sand[i]=sprite(rect,0,0,1,1,"bunker_garden")
+         v.water[i]={shore=rect(0,0,1,1,nil,T(.61,.68,.56,1)),fill=sprite(rect,0,0,1,1,"water"),
+             label=text(0,0,tr("WATER","EAU"),.25,T(.73,.92,1,1),true)}
+         v.wall[i]={shadow=rect(0,0,1,1,nil,T(.14,.16,.12,.8)),
+@@ -54,12 +44,10 @@
      end
      v.bridge_border=rect(0,0,1,1,nil,T(.34,.30,.23,1))
      v.bridge=sprite(rect,0,0,1,1,"bridge")
@@ -57,7 +64,7 @@
      v.shadow=sprite(rect,0,0,16,12,"ball",T(.048,.15,.13,.69))
      v.ball=sprite(rect,0,0,16,16,"ball")
      v.note=text(480,437,"",.41,dim)
-@@ -92,17 +83,17 @@
+@@ -92,23 +80,23 @@
  end
  local function draw_course(v,course)
      v.map=course
@@ -83,8 +90,17 @@
 +    move(v.flag,fx,fy);size(v.flag,fw,fh)
      for i,sand in ipairs(v.sand) do
          local b=course.sand[i]
-         on(sand.surface,b);on(sand.label,b)
-@@ -124,7 +115,7 @@
+-        on(sand.surface,b);on(sand.label,b)
++        on(sand,b)
+         if b then
+-            block(sand.surface,b)
+-            move(sand.label,b.x+b.w*.5,b.y+b.h*.5)
++            skin(sand,"bunker_"..course.id)
++            block(sand,b)
+         end
+     end
+     for i,water in ipairs(v.water) do
+@@ -124,7 +112,7 @@
          local b=course.walls[i]
          on(w.shadow,b);on(w.top,b)
          if b then
@@ -93,7 +109,7 @@
              block(w.shadow,b,-3);block(w.top,b)
          end
      end
-@@ -138,10 +129,15 @@
+@@ -138,10 +126,15 @@
          end
      end
      on(v.bridge,course.bridge);on(v.bridge_border,course.bridge)
@@ -109,7 +125,7 @@
      end
      Locale.write(v.track,("%s  /  PAR %d"):format(tr(course.name,course.name_fr),course.par))
  end
-@@ -165,24 +161,12 @@
+@@ -165,24 +158,12 @@
      gui.set_text(v.power,("%02d%%"):format(math.floor(s.power*100+.5)))
      size(v.meter,math.max(1,424*s.power),9)
      gui.set_color(v.meter,s.power>.81 and gold or mint)
@@ -139,7 +155,7 @@
      end
      local note,col
      if s.phase=="splash" then
-@@ -193,14 +177,9 @@
+@@ -193,14 +174,9 @@
              or strokes<course.par and "BIRDIE!" or strokes==course.par and "PAR!" or tr("SUNK!","DEDANS !"),mint
      elseif rolling then
          note,col=tr("LET THE BALL COME TO REST","ATTENDS L’ARRÊT DE LA BALLE"),dim
@@ -158,7 +174,18 @@
              "LE SABLE FREINE LA BALLE  /  LONGE LE BORD OU DOSE PLUS FORT"),dim
 --- a/art/arcade_golf.atlas
 +++ b/art/arcade_golf.atlas
-@@ -16,6 +16,16 @@
+@@ -4,7 +4,9 @@
+ images { image: "/art/golf_turf_garden.png" }
+ images { image: "/art/golf_turf_dunes.png" }
+ images { image: "/art/golf_turf_water.png" }
+-images { image: "/art/golf_bunker.png" }
++images { image: "/art/golf_bunker_garden.png" }
++images { image: "/art/golf_bunker_dunes.png" }
++images { image: "/art/golf_bunker_water.png" }
+ images { image: "/art/golf_water.png" }
+ images { image: "/art/golf_ruin.png" }
+ images { image: "/art/golf_brick.png" }
+@@ -16,6 +18,16 @@
  images { image: "/art/golf_hedge.png" }
  images { image: "/art/golf_dry_rock.png" }
  images { image: "/art/golf_post.png" }
@@ -177,18 +204,22 @@
  extrude_borders: 2
 --- a/tests/arcade_golf_gui_test.lua
 +++ b/tests/arcade_golf_gui_test.lua
-@@ -20,10 +20,13 @@
+@@ -20,10 +20,16 @@
      assert(#nodes<125 and v.ball.texture=="arcade_golf" and v.ball.flipbook=="golf_ball")
      assert(v.track.text:find("PAR 2",1,true) and v.action.text==(touch and "FRAPPER" or "PUTT"))
      assert(v.turf.flipbook=="golf_turf_garden" and not v.bridge.enabled)
 -    assert(v.remaining.text:find("10",1,true) and v.stop_mark.enabled and v.line[1].enabled)
+-    assert(v.sand[1].surface.enabled and not v.sand[2].surface.enabled and v.wall[1].shadow.enabled and v.rounds[1].top.enabled)
 +    assert(v.flag.flipbook=="golf_flag_ruby" and v.badges[1].flipbook=="golf_landmark_keep")
 +    assert(v.badges[1].position==nil or v.badges[1].position[1]<P.left)
 +    for _,edge in ipairs(v.bridge_edges) do assert(not edge.enabled) end
 +    assert(v.remaining.text:find("10",1,true) and not v.stop_mark and v.line[1].enabled)
-     assert(v.sand[1].surface.enabled and not v.sand[2].surface.enabled and v.wall[1].shadow.enabled and v.rounds[1].top.enabled)
++    assert(v.sand[1].enabled and not v.sand[2].enabled and v.wall[1].shadow.enabled and v.rounds[1].top.enabled)
      for _,n in ipairs(nodes) do assert(not (n.x>=817 and n.y>=502),"reserved leave range") end
 -    s.phase="roll";G.update(v,s);assert(not v.stop_mark.enabled and not v.line[1].enabled)
++    for _,n in ipairs(nodes) do assert(n.text~="SAND" and n.text~="SABLE") end
++    assert(v.sand[1].flipbook=="golf_bunker_garden")
++    assert(v.sand[1].size[1]==s.course.sand[1].w and v.sand[1].size[2]==s.course.sand[1].h)
 +    s.phase="roll";G.update(v,s);assert(not v.stop_mark and not v.line[1].enabled)
      s.phase="sink";s.cups=1;s.results[1]=1;G.update(v,s)
      assert(not v.ball.enabled and v.note.text and #v.note.text>5 and v.holes[1].count.text=="1")
